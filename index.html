@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GS1 Great Stealing</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:20px 'VT323',monospace;user-select:none;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+.px{font-family:'Press Start 2P','VT323',monospace}
+.hide{display:none!important}
+button{font-family:'Press Start 2P','VT323',monospace;font-size:10px;line-height:1.6;background:#f6efd9;color:#1b1b1b;border:3px solid #1b1b1b;box-shadow:3px 3px 0 #000a;padding:8px 12px;cursor:pointer}
+button:hover{background:#ffd84a}
+.box{background:#141a2cf2;border:3px solid #f6efd9;box-shadow:4px 4px 0 #000a;padding:12px 14px}
+#title{position:fixed;inset:0;pointer-events:none;text-align:center}
+#play{pointer-events:auto;position:absolute;left:50%;top:6%;font-size:clamp(26px,6vw,56px);padding:14px 34px;border-width:5px;margin-left:0;transform:translate(-50%,0)}
+#logo{position:absolute;left:0;right:0;top:calc(6% + clamp(80px,15vw,140px))}
+#logo div{white-space:nowrap}
+#logo span{display:inline-block;color:#ffd84a;text-shadow:4px 4px 0 #a8231f,7px 7px 0 #000}
+#logo .big{font-size:clamp(44px,10vw,100px)}
+#logo .sub{font-size:clamp(14px,2.8vw,28px);margin-top:14px}
+#logo .sub span{color:#fff;text-shadow:3px 3px 0 #000,-1px -1px 0 #000}
+#credit{position:absolute;left:12px;top:10px;font-size:11px;text-shadow:2px 2px 0 #000}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button,#hud .click{pointer-events:auto}
+#left{position:absolute;left:10px;top:8px;width:176px;display:flex;flex-direction:column;gap:5px}
+#stats{font-size:20px;line-height:1.05;text-shadow:2px 2px 0 #000}
+#map{width:176px;height:74px;image-rendering:pixelated;border:3px solid #f6efd9;background:#222;box-shadow:3px 3px 0 #000a}
+.vbar{display:flex;align-items:center;gap:6px;font:8px 'Press Start 2P',monospace;text-shadow:1px 1px 0 #000}
+.vbar b{width:28px;font-weight:normal}
+.vb{flex:1;height:13px;border:2px solid #fff;background:#0008;position:relative}
+.vb div{height:100%;width:100%}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;background:radial-gradient(circle,#0000 40%,#e01b1bcc 100%)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:#fff}
+#dogBtn{position:absolute;right:10px;top:96px;pointer-events:auto;background:#ffd84a}
+#dialog input{font:22px 'VT323',monospace;width:120px;padding:4px 6px;border:3px solid #1b1b1b}
+#top{position:absolute;right:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+#sneak{width:100%;padding:6px 8px;font-size:18px}
+#sneakbar{height:14px;border:2px solid #fff;margin-top:4px;position:relative}
+#sneakfill{height:100%;width:0;background:#e0533d}
+#sneakbar i{position:absolute;left:60%;top:-4px;bottom:-4px;width:3px;background:#ffd84a}
+#wanted{position:absolute;left:50%;top:52px;transform:translateX(-50%);color:#ff6a5a;font-size:12px;text-align:center;text-shadow:2px 2px 0 #000;white-space:nowrap}
+#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:70%}
+#chase{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-size:16px;background:#e0533d;color:#fff}
+#toast{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:min(560px,90%);text-align:center;text-shadow:2px 2px 0 #000;font-size:24px;line-height:1.1}
+#pad{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:3px}
+#pad button{padding:0;font-size:14px;opacity:.85;touch-action:none}
+#help{position:absolute;left:10px;bottom:10px;font-size:16px;background:#0008;padding:6px 8px;line-height:1.1;text-shadow:2px 2px 0 #000;max-width:min(440px,56%)}
+#dialog{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(660px,94%);z-index:20;max-height:75%;overflow:auto}
+#dialog h3{font:11px 'Press Start 2P',monospace;color:#ffd84a;margin-bottom:8px}
+#dialog p{font-size:23px;line-height:1.15;margin-bottom:10px}
+#dialog .row{display:flex;gap:8px;flex-wrap:wrap}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;transition:opacity .6s}
+#fade span{font-size:34px;padding:20px}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;transition:height .35s;z-index:10}
+#barT{top:0}#barB{bottom:0}
+body.cine .bar{height:11%}
+body.cine #hud{display:none}
+#cinetext{position:fixed;left:0;right:0;bottom:13%;text-align:center;font-size:30px;text-shadow:3px 3px 0 #000;z-index:11;pointer-events:none}
+#phone{position:fixed;right:16px;bottom:16px;width:270px;height:min(500px,90%);background:#0c0c10;border:4px solid #555;border-radius:26px;padding:12px;z-index:15;display:flex;flex-direction:column}
+#screen{flex:1;background:linear-gradient(#26406a,#503a6e);border-radius:12px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+#screen button{width:100%;text-align:left}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+#screen .apps button{text-align:center;padding:14px 2px;font-size:8px}
+.apps b{display:block;font-size:26px;margin-bottom:6px}
+.msg{padding:6px 9px;background:#eee;color:#111;border-radius:10px;max-width:85%;line-height:1.05}
+.msg.me{align-self:flex-end;background:#3b8cff;color:#fff}
+.face{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;margin-right:8px;color:#fff;border:2px solid #000;vertical-align:middle}
+#screen img{width:100%;image-rendering:pixelated;border:5px solid #fff}
+#bubble{position:fixed;z-index:14;max-width:300px;background:#fff;color:#111;border:3px solid #111;padding:10px 12px;font-size:23px;line-height:1.1;transform:translate(0,-100%)}
+#bubble:after{content:'';position:absolute;left:14px;bottom:-12px;border:6px solid transparent;border-top-color:#111}
+#initial{position:fixed;left:50%;top:12%;transform:translateX(-50%);width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;border:4px solid #fff;z-index:13}
+#drop{position:fixed;inset:0;z-index:25;background:#050a18e8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ring{position:absolute;width:80px;height:80px;border:6px solid #8fd0ff;border-radius:50%;animation:ring 1.1s ease-out infinite}
+.ring:nth-child(2){animation-delay:.35s}.ring:nth-child(3){animation-delay:.7s}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(9);opacity:0}}
+.card{position:relative;text-align:center;padding:22px;animation:fly .9s cubic-bezier(.2,1.5,.4,1)}
+@keyframes fly{from{transform:translateY(-70vh) scale(.2)}to{transform:none}}
+#pot{position:fixed;inset:0;z-index:18;background:#2a1c14f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px}
+#pot canvas{width:min(460px,92vw,60vh);aspect-ratio:1;image-rendering:pixelated;border:4px solid #f6efd9;cursor:grab;touch-action:none}
+#pot .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="title">
+  <div id="credit" class="px">MAIN &middot; drawn by Oscar</div>
+  <button id="play">PLAY</button>
+  <div id="logo" class="px"><div class="big" data-t="GS1"></div><div class="sub" data-t="GREAT STEALING"></div></div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="left">
+    <div id="stats"></div>
+    <canvas id="map" width="176" height="74"></canvas>
+    <div class="vbar"><b>HP</b><div class="vb"><div id="hpfill" style="background:#e0533d"></div></div></div>
+    <div class="vbar"><b>EN</b><div class="vb"><div id="enfill" style="background:#e8c52a"></div></div></div>
+    <div class="vbar"><b>SUS</b><div class="vb"><div id="susfill" style="background:#57d06a"></div></div></div>
+    <div id="sneak" class="box hide"><span id="sneaktext"></span><div id="sneakbar"><div id="sneakfill"></div><i></i></div></div>
+  </div>
+  <button id="dogBtn" class="hide">F: DOG MENU</button>
+  <div id="top">
+    <button id="bDay">DAY / NIGHT (N)</button>
+    <button id="bPhone">PHONE (P)</button>
+    <button id="bInv">BAG (&darr;&darr;)</button>
+    <button id="bSound">SOUND: ON</button>
+    <button id="bFeedback">FEEDBACK</button>
+    <button id="bDev">DEV</button>
+  </div>
+  <div id="wanted"></div>
+  <button id="chase" class="hide">CHASE THEM! (G)</button>
+  <div id="toast"></div>
+  <div id="prompt"></div>
+  <div id="help">&uarr;&darr; walk &nbsp; &larr;&rarr; turn &nbsp; SHIFT sprint &nbsp; C sneak<br>E / B use &nbsp; X rob person &nbsp; R or SPACE smack (or catch dog)<br>&uarr;&uarr; talk &nbsp; &darr;&darr; bag &nbsp; F dog menu &nbsp; K photo &nbsp; H hide this</div>
+  <div id="pad">
+    <span></span><button data-k="ArrowUp">&#9650;</button><span></span>
+    <button data-k="ArrowLeft">&#9664;</button><button data-k="KeyE">E</button><button data-k="ArrowRight">&#9654;</button>
+    <span></span><button data-k="ArrowDown">&#9660;</button><button data-k="ShiftLeft">RUN</button>
+  </div>
+</div>
+
+<div id="hurt"></div><div id="flash"></div>
+<div id="barT" class="bar"></div><div id="barB" class="bar"></div>
+<div id="cinetext" class="px"></div>
+<div id="dialog" class="box hide"></div>
+<div id="phone" class="hide"><div id="screen"></div><button id="bHome" style="margin-top:8px">HOME / CLOSE</button></div>
+<div id="bubble" class="hide"></div>
+<div id="initial" class="px hide"></div>
+<div id="drop" class="hide"></div>
+<div id="pot" class="hide"></div>
+<div id="fade"><span></span></div>
+
+<script src="three.min.js"></script>
+<script src="core.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+<script src="systems.js"></script>
+<script src="config.js"></script>
+<script src="feedback.js"></script>
+</body>
+</html>
