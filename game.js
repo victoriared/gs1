@@ -99,7 +99,7 @@ $('#play').onclick = () => { Sound.start(); startGame(); };
 async function startGame() {
   if (G.mode !== 'title') return;
   Sound.start(); G.mode = 'starting'; G.busy = true; $('#play').blur();
-  await fade(true); $('#title').classList.add('hide'); clearInterval(titleTimer);
+  await fade(true); $('#title').classList.add('hide'); clearInterval(titleTimer); homeBuilding.visible = true;
   G.mode = 'play'; Sound.setMusic('mainMusic'); $('#hud').classList.remove('hide'); snapCamera(); await fade(false);
   guideTag.visible = false; Sound.play('npcVoice');
   await ask('THE NEW ONE', "Hey, you're new! Welcome to town. Press UP to walk forward, DOWN to back up, LEFT and RIGHT to turn. Hold SHIFT to sprint.", ['Next']);

@@ -257,12 +257,28 @@ function makeBolt(from, to) {
   }
   return g;
 }
+/* find a camera spot with nothing solid between it and the player/Zeus */
+function blockedLine(x1, z1, x2, z2) {
+  const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / .5);
+  for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, z = z1 + (z2 - z1) * i / n; for (const s of solids) if (x > s.x0 - .4 && x < s.x1 + .4 && z > s.z0 - .4 && z < s.z1 + .4) return true; }
+  return false;
+}
+function clearCam(p, zp) {
+  if (G.room) return new THREE.Vector3(p.x + 3, 9.5, p.z + 6.5);
+  let best = null, bs = -1e9;
+  for (let r = 11; r <= 20; r += 3) for (let a = 0; a < 360; a += 20) {
+    const rad = a * Math.PI / 180, x = p.x + Math.sin(rad) * r, z = p.z + Math.cos(rad) * r;
+    if (blockedLine(x, z, p.x, p.z) || blockedLine(x, z, zp.x, zp.z)) continue;
+    const sc = -Math.abs(angDiff(rad, .4)) * 3 - r * .2; if (sc > bs) { bs = sc; best = new THREE.Vector3(x, 9.5 + r * .15, z); }
+  }
+  return best || new THREE.Vector3(p.x + 4, 22, p.z + 9);
+}
 async function zeusStrike() {
   if (G.busy) return; G.busy = true; closePhone(); document.body.classList.add('cine'); Sound.setMusic(null); G.zeusDark = true;
   if (!zeusM) { zeusM = makeZeus(); scene.add(zeusM); }
-  const p = player.position, zp = new THREE.Vector3(p.x, 10, p.z + 4), cam = new THREE.Vector3(p.x + 6, 9.5, p.z + 15);
+  const p = player.position, zp = new THREE.Vector3(p.x, 10, p.z + 4), cam = clearCam(p, zp);
   zeusM.position.copy(zp); zeusM.visible = true; zeusM.rotation.y = Math.atan2(cam.x - zp.x, cam.z - zp.z);
-  let shot = 1; cine = () => { if (shot === 1) { camera.position.copy(cam); camera.lookAt(zp.x, zp.y + 2.2, zp.z); } else { camera.position.set(p.x + 5, 1.2, p.z + 7); camera.lookAt(p.x, 4, p.z); } };
+  let shot = 1; cine = () => { if (shot === 1) { camera.position.copy(cam); camera.lookAt(zp.x, zp.y + 2.2, zp.z); } else { camera.position.set(cam.x, 3.5, cam.z); camera.lookAt(p.x, 4, p.z); } };
   Sound.play('thunder'); await wait(1300); $('#cinetext').textContent = 'NO VIOLENCE IN THIS WORLD!'; Sound.play('npcVoice'); await wait(2800); $('#cinetext').textContent = '';
   shot = 2; boltM = makeBolt(new THREE.Vector3(zp.x + 1.4, zp.y + 1.5, zp.z), new THREE.Vector3(p.x, 1.4, p.z)); scene.add(boltM);
   const fl = $('#flash'); fl.style.transition = 'none'; fl.style.opacity = 1; requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.transition = 'opacity .9s'; fl.style.opacity = 0; }));
@@ -571,7 +587,7 @@ async function devMenu() {
   if (i === 6) G.wanted ? endWanted('Police cleared.') : startWanted('Dev test.');
   if (i === 5) {
     const t = await ask('TELEPORT', 'Where to?', ['Bad Feather Bank', 'GO GO CARS', 'Weapons shop', 'PSS Grocery', 'Pawn shop', 'Home', 'Dog walker (call 5 dogs near)', 'Back']);
-    if (t === 0) tp(76, 38.5, 0); if (t === 1) tp(-80, -2.4, Math.PI); if (t === 2) tp(1, -4.2, Math.PI); if (t === 3) tp(-5, 42, 0); if (t === 4) tp(52, 41.5, 0); if (t === 5) tp(0, 16.5, Math.PI);
+    if (t === 0) tp(76, 38.5, 0); if (t === 1) tp(-80, -2.4, Math.PI); if (t === 2) tp(1, -4.2, Math.PI); if (t === 3) tp(-5, 42, 0); if (t === 4) tp(52, 41.5, 0); if (t === 5) tp(-16, 16.5, Math.PI);
     if (t === 6) { dogs.map(d => d.owner).forEach((n, k) => { n.m.position.set(player.position.x + 3 + k * 1.5, 0, player.position.z - 3); }); }
   }
 }

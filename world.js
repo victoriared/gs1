@@ -82,7 +82,8 @@ apt(9, 46, -1, 18, '#a65d4e', 8);
 apt(23, 46, -1, 12, '#66779a', 9);
 apt(37, 46, -1, 9, '#97885c', 10);
 building({ x: 52, front: 46, dir: -1, w: 12, h: 8, kind: 'brick', color: '#6b4f3a', name: 'PAWN SHOP (NIGHT ONLY)', id: 'pawn', awning: '#7a3fa5', signBg: '#2b1b3a', signFg: '#ffd84a' });
-building({ x: 0, front: 21, dir: -1, w: 9, h: 6.4, kind: 'stucco', color: '#d8c3a0', name: 'HOME', id: 'home', awning: '#4c9a63' });
+const homeBuilding = building({ x: -16, front: 21, dir: -1, w: 9, h: 6.4, kind: 'stucco', color: '#d8c3a0', name: 'HOME', id: 'home', awning: '#4c9a63' });
+homeBuilding.visible = false; /* hidden on the title screen so it never blocks the view */
 /* Bad Feather Bank: far east end of the south road, heavily guarded */
 const bank = building({ x: 76, front: 46, dir: -1, w: 14, h: 10, d: 10, kind: 'stone', color: '#c7c2b4', name: 'BAD FEATHER BANK', id: 'bank', signBg: '#14361f', signFg: '#f2d36b' });
 for (const x of [-5.5, -2.8, 2.8, 5.5]) cyl(bank, .32, .38, 3.2, '#ded8c8', x, 1.6, 5.7, 8);
@@ -114,7 +115,7 @@ function tree(x, z, s = 1) {
   solid(x, z, .6 * s, .6 * s);
 }
 tree(-5.4, 17.5); tree(6, 16.5);
-for (const [x, z] of [[-14, 14], [-22, 26], [-34, 17], [-50, 25], [-64, 16], [15, 25], [26, 13], [40, 24], [55, 15], [68, 28], [-12, 29], [10, 29]]) tree(x, z, rand(.9, 1.25));
+for (const [x, z] of [[-14, 14], [-22, 26], [-34, 17], [-50, 25], [-64, 16], [15, 25], [26, 13], [40, 24], [55, 15], [68, 28], [10, 29]]) tree(x, z, rand(.9, 1.25));
 for (let x = -75; x <= 75; x += 18) for (const z of [-6.9, 31.2]) {
   cyl(city, .09, .12, 4.2, '#34383f', x + 6, 2.1, z);
   const b = box(city, .5, .3, .5, new THREE.MeshBasicMaterial({ color: '#666' }), x + 6, 4.35, z); lampBulbs.push(b);
