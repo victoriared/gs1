@@ -10,7 +10,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 /* ---------- state ---------- */
-const DAY_LENGTH = 300; // seconds for a full day + night
+const DAY_LENGTH = 900; // seconds for a full day + night (15 minutes)
 const G = { mode: 'title', busy: false, time: DAY_LENGTH * .15, day: 1, money: 20, inv: [], room: null, wanted: false, hidden: false, hideTime: 0,
   sneak: 30, weapon: null, vehicle: null, friends: ['Jacob', 'Jane', 'Emma'], film: [], photos: [], chaseNpc: null, stats: { pots: 0 } };
 const player = person('#d8d4c8', '#3b4a6b', '#d9a47c', '#4a2f1c'); scene.add(player);
@@ -115,9 +115,10 @@ async function startGame() {
 /* ---------- movement and camera ---------- */
 function collide(pos, r, list) {
   for (const s of list) {
-    if (pos.x > s.x0 - r && pos.x < s.x1 + r && pos.z > s.z0 - r && pos.z < s.z1 + r) {
-      const a = pos.x - (s.x0 - r), b = s.x1 + r - pos.x, c = pos.z - (s.z0 - r), d = s.z1 + r - pos.z, m = Math.min(a, b, c, d);
-      if (m === a) pos.x = s.x0 - r; else if (m === b) pos.x = s.x1 + r; else if (m === c) pos.z = s.z0 - r; else pos.z = s.z1 + r;
+    const r2 = s.soft ? r * .25 : r;
+    if (pos.x > s.x0 - r2 && pos.x < s.x1 + r2 && pos.z > s.z0 - r2 && pos.z < s.z1 + r2) {
+      const a = pos.x - (s.x0 - r2), b = s.x1 + r2 - pos.x, c = pos.z - (s.z0 - r2), d = s.z1 + r2 - pos.z, m = Math.min(a, b, c, d);
+      if (m === a) pos.x = s.x0 - r2; else if (m === b) pos.x = s.x1 + r2; else if (m === c) pos.z = s.z0 - r2; else pos.z = s.z1 + r2;
     }
   }
 }
@@ -157,7 +158,7 @@ function movePlayer(dt) {
   speed = Math.abs(v);
   player.rotation.y += t * dt * 2.7;
   player.position.x += Math.sin(player.rotation.y) * v * dt; player.position.z += Math.cos(player.rotation.y) * v * dt;
-  bounds(player.position);
+  bounds(player.position); bodyCollide(player.position, .45);
   walkAnim(player, speed, dt);
   player.userData.body.scale.y = sneaking ? .78 : 1;
   if (G.weapon) player.userData.aR.rotation.x = -.9 - (G.swing > 0 ? Math.sin(G.swing * 10.5) * 1.4 : 0);

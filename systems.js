@@ -3,6 +3,25 @@
 const FOODVAL = { Croissant: [8, 12], Baguette: [14, 16], 'Pink cupcake': [7, 12], 'Cinnamon roll': [10, 14], Cookie: [5, 8], Pie: [18, 22], 'Chips and salsa': [8, 10], Taco: [12, 15], Burrito: [25, 30], Churro: [8, 12], Apple: [6, 10], Banana: [6, 14], 'Milk carton': [10, 10], 'Bread loaf': [12, 15], 'Bag of chips': [6, 12], 'Energy bar': [6, 35] };
 Object.assign(G, { hp: 100, energy: 100, sus: 0, stash: 0, weapons: ['bat'], swing: 0, atkCd: 0, weaponT: 0, prevNight: isNight(), running: false, dog: null });
 
+/* ---------- solid people, cars and dogs (on foot) ---------- */
+function bodyCollide(pos, r) {
+  if (G.room || G.vehicle) return;
+  const push = (cx, cz, rad) => { const dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz), m = rad + r; if (d < m) { const k = d < .001 ? 0 : 1 / d; pos.x = cx + (d < .001 ? m : dx * k * m); pos.z = cz + (d < .001 ? 0 : dz * k * m); } };
+  for (const n of npcs) if (n.state !== 'gone' && n.m.visible) push(n.m.position.x, n.m.position.z, .45);
+  for (const d of dogs) if (!d.removed && !d.stolen && d.m.visible) push(d.m.position.x, d.m.position.z, .4);
+  for (const v of vehicles) {
+    const p = v.mesh.position;
+    if (!v.car) { push(p.x, p.z, .7); continue; }
+    const a = v.mesh.rotation.y, fx = Math.sin(a), fz = Math.cos(a), dx = pos.x - p.x, dz = pos.z - p.z;
+    let lx = dx * fz - dz * fx, lz = dx * fx + dz * fz;          /* car space: lx = sideways, lz = forwards */
+    const hx = 1.05 + r, hz = 2.1 + r;
+    if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
+      if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
+      pos.x = p.x + lx * fz + lz * fx; pos.z = p.z - lx * fx + lz * fz;
+    }
+  }
+}
+
 /* ---------- sus, health, energy ---------- */
 function susAdd(n) {
   const before = G.sus; G.sus = clamp(G.sus + n, 0, 100);
@@ -371,9 +390,9 @@ function updateWalkDog(dt) {
 function pickPoop() { removePoop(); susAdd(-1); Sound.play('pickup'); toast('Bagged it. Good citizen!'); }
 function catchDog() {
   const D = G.dog; if (!D || !(D.state === 'run' || D.state === 'lost') || G.room) return false;
-  const dist = Math.hypot(player.position.x - D.d.m.position.x, player.position.z - D.d.m.position.z), reach = (keys.ShiftLeft || keys.ShiftRight) ? 4.4 : 3.2;
-  if (dist > reach) { toast('Too far! Sprint up to the dog, then press SPACE.'); return true; }
-  if (Math.random() < (D.state === 'run' ? .6 : .85)) { D.state = 'walk'; D.lostT = 0; Sound.play('bark'); toast('Got him! Good dog.'); } else toast('The dog slipped away!');
+  const dist = Math.hypot(player.position.x - D.d.m.position.x, player.position.z - D.d.m.position.z), reach = (keys.ShiftLeft || keys.ShiftRight) ? 6 : 4.8;
+  if (dist > reach) { toast('Too far! Run up to the dog, then press CATCH DOG.'); return true; }
+  if (Math.random() < (D.state === 'run' ? .8 : .95)) { D.state = 'walk'; D.lostT = 0; Sound.play('bark'); toast('Got him! Good dog.'); } else toast('The dog slipped away!');
   return true;
 }
 async function dogMenu() {
@@ -545,6 +564,7 @@ function findActions() {
     return [];
   }
   const A = [];
+  if (G.dog && (G.dog.state === 'run' || G.dog.state === 'lost')) A.push({ label: 'CATCH DOG!', fn: catchDog });
   if (G.dog && G.dog.poop && near(G.dog.poop.position.x, G.dog.poop.position.z, 2.3)) A.push({ label: 'Pick up poop', fn: pickPoop });
   for (const g of guards) if (!g.room && g.gunDown && near(g.gun.position.x, g.gun.position.z, 2)) A.push({ label: 'Pick up the gun', fn: zeusStrike });
   for (const d of doors) if (near(d.x, d.z, 1.7)) { A.push(d.id === 'pawn' && !isNight() ? { label: 'Pawn Shop (closed until night)', fn: () => toast('The pawn shop is only open at night.') } : { label: d.id === 'home' ? 'Go inside (home)' : `Enter ${SHOPS[d.id].title}`, fn: () => enter(d) }); break; }
@@ -569,9 +589,13 @@ function updateHud() {
   $('#dogBtn').classList.toggle('hide', !G.dog || !!paused());
   updateDogTrack(); G.mapT = (G.mapT || 0) + 1; if (G.mapT % 4 === 0) drawMap();
 }
+const catchBtn = document.createElement('button'); catchBtn.textContent = '\uD83D\uDC15 CATCH DOG! (SPACE)';
+catchBtn.style.cssText = 'position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:7;font:24px "VT323",monospace;padding:14px 26px;background:#ff4a4a;color:#fff;border:4px solid #fff;box-shadow:0 0 0 4px #000,0 0 24px #ff4a4a;cursor:pointer;display:none';
+catchBtn.onclick = e => { e.currentTarget.blur(); Sound.start(); if (!paused()) catchDog(); }; document.body.appendChild(catchBtn);
 const dogTrack = document.createElement('div'); dogTrack.style.cssText = 'position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:6;font:16px monospace;color:#fff;background:#000a;padding:4px 12px;border:2px solid #ff9a2a;display:none;text-align:center;pointer-events:none'; document.body.appendChild(dogTrack);
 function updateDogTrack() {
-  const D = G.dog; if (!D || G.room || paused()) { dogTrack.style.display = 'none'; return; }
+  const D = G.dog; if (!D || G.room || paused()) { dogTrack.style.display = 'none'; catchBtn.style.display = 'none'; return; }
+  const gone = D.state === 'run' || D.state === 'lost'; catchBtn.style.display = gone ? 'block' : 'none'; if (gone) catchBtn.style.transform = `translateX(-50%) scale(${1 + Math.sin(performance.now() / 150) * .05})`;
   const dx = D.d.m.position.x - player.position.x, dz = D.d.m.position.z - player.position.z, dist = Math.hypot(dx, dz), f = new THREE.Vector3(); camera.getWorldDirection(f);
   const ang = Math.atan2(f.x * dz - f.z * dx, f.x * dx + f.z * dz), lost = D.state === 'run' || D.state === 'lost';
   dogTrack.style.display = 'block'; dogTrack.style.borderColor = lost ? '#ff4a4a' : '#ff9a2a';

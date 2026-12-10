@@ -11,7 +11,7 @@ const doors = [];         // enterable building doors
 const hideSpots = [];     // dumpsters
 const nightMats = [];     // windows that light up
 const lampBulbs = [];
-const solid = (x, z, w, d, list = solids) => list.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+const solid = (x, z, w, d, list = solids, soft = false) => list.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, soft });   // soft = small thing you can clip into a little
 
 function flat(w, d, tex, x, y, z, parent = city) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), texMat(tex)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); parent.add(m); return m;
@@ -112,21 +112,21 @@ function tree(x, z, s = 1) {
   for (const [dx, dy, dz, r] of [[0, 2.9, 0, 1.25], [-.8, 2.6, .2, .8], [.85, 2.7, -.2, .85], [.1, 3.7, 0, .8]]) {
     const l = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(pick(['#2f8a3c', '#3b9a45', '#277534']))); l.position.set(dx, dy, dz); g.add(l);
   }
-  solid(x, z, .6 * s, .6 * s);
+  solid(x, z, .35 * s, .35 * s, solids, true);
 }
 tree(-5.4, 17.5); tree(6, 16.5);
 for (const [x, z] of [[-14, 14], [-22, 26], [-34, 17], [-50, 25], [-64, 16], [15, 25], [26, 13], [40, 24], [55, 15], [68, 28], [10, 29]]) tree(x, z, rand(.9, 1.25));
 for (let x = -75; x <= 75; x += 18) for (const z of [-6.9, 31.2]) {
   cyl(city, .09, .12, 4.2, '#34383f', x + 6, 2.1, z);
   const b = box(city, .5, .3, .5, new THREE.MeshBasicMaterial({ color: '#666' }), x + 6, 4.35, z); lampBulbs.push(b);
-  solid(x + 6, z, .25, .25);
+  solid(x + 6, z, .2, .2, solids, true);
 }
 function dumpster(x, z) {
   box(city, 2.4, 1.3, 1.3, texMat(surface('stucco', '#2f6a4c')), x, .75, z); box(city, 2.5, .14, 1.4, '#1f4733', x, 1.47, z);
   solid(x, z, 2.4, 1.3); hideSpots.push({ x, z });
 }
 dumpster(-30.3, -9); dumpster(47.8, -9); dumpster(-26, 46.8); dumpster(16, 46.8); dumpster(-18, 22);
-for (const [x, z] of [[-8, 9], [8, 31], [-42, 12], [34, 30]]) { box(city, 2.2, .16, .7, '#8a5a34', x, .55, z); box(city, 2.2, .6, .14, '#8a5a34', x, .95, z + .3); box(city, .2, .5, .6, '#333', x - .8, .25, z); box(city, .2, .5, .6, '#333', x + .8, .25, z); solid(x, z, 2.2, .8); }
+for (const [x, z] of [[-8, 9], [8, 31], [-42, 12], [34, 30]]) { box(city, 2.2, .16, .7, '#8a5a34', x, .55, z); box(city, 2.2, .6, .14, '#8a5a34', x, .95, z + .3); box(city, .2, .5, .6, '#333', x - .8, .25, z); box(city, .2, .5, .6, '#333', x + .8, .25, z); solid(x, z, 2.2, .5, solids, true); }
 
 /* ---------- vehicles ---------- */
 function carMesh(color, police) {
